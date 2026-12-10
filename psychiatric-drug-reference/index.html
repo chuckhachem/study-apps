@@ -44,6 +44,7 @@ body { font-family: var(--sans); background: var(--bg); color: var(--text); font
 /* ── LAYOUT ── */
 #app { display: grid; grid-template-rows: 52px 1fr; height: 100vh; }
 #layout { display: grid; grid-template-columns: 240px 1fr; overflow: hidden; }
+#layout.no-sidebar { grid-template-columns: 1fr; }
 #main { overflow-y: auto; }
 
 /* ── HEADER ── */
@@ -425,6 +426,23 @@ textarea.form-input { resize: vertical; min-height: 72px; }
 .result-content { padding: 18px; font-size: 0.84rem; line-height: 1.7; color: var(--text2); white-space: pre-wrap; }
 
 /* ── QUIZ ── */
+.quiz-opt.picked { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+.quiz-key { font-family: var(--mono); font-size: 0.62rem; color: var(--text3); border: 1px solid var(--border2); border-radius: 4px; padding: 0 5px; margin-right: 8px; }
+.quiz-opt.correct .quiz-key, .quiz-opt.wrong .quiz-key, .quiz-opt.picked .quiz-key { color: inherit; border-color: currentColor; }
+.quiz-badge { color: var(--accent); }
+.quiz-conf { margin-top: 16px; }
+.quiz-conf[hidden] { display: none; }
+.quiz-conf-label { font-size: 0.78rem; color: var(--text2); margin-bottom: 8px; }
+.quiz-conf-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.quiz-conf-btn { background: var(--surface2); border: 1px solid var(--border2); color: var(--text); border-radius: 8px; padding: 8px 14px; font-family: var(--sans); font-size: 0.8rem; cursor: pointer; }
+.quiz-conf-btn:hover, .quiz-conf-btn:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+.quiz-conf-btn .quiz-key { margin: 0 0 0 6px; }
+.quiz-flag { color: var(--amber); background: var(--amber-dim); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; }
+.quiz-flag.soft { color: var(--text2); background: var(--surface2); }
+.quiz-hint { margin-top: 14px; font-size: 0.7rem; color: var(--text3); }
+.quiz-deck { margin-top: 10px; font-family: var(--mono); font-size: 0.68rem; color: var(--text3); }
+.quiz-summary { display: grid; gap: 6px; font-size: 0.8rem; color: var(--text2); background: var(--surface2); border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; }
+.quiz-summary b { color: var(--text); }
 #quiz-wrap { padding: 28px 32px; max-width: 720px; }
 .quiz-title { font-family: var(--serif); font-size: 1.3rem; margin-bottom: 4px; }
 .quiz-sub { font-size: 0.79rem; color: var(--text3); margin-bottom: 22px; }
@@ -508,7 +526,29 @@ textarea.form-input { resize: vertical; min-height: 72px; }
   transition: all 0.15s;
 }
 .retry-btn:hover { background: #6ab2ff; transform: translateY(-1px); }
+
+/* ── PHONES ── */
+@media (max-width: 760px) {
+  html, body { overflow: hidden; }
+  #app { grid-template-rows: auto 1fr; height: 100vh; height: 100dvh; }
+  #header { flex-wrap: wrap; padding: max(8px, env(safe-area-inset-top)) 12px 8px; row-gap: 8px; }
+  #logo { margin-right: 0; font-size: 1.05rem; }
+  #nav { width: 100%; overflow-x: auto; scrollbar-width: none; }
+  #nav::-webkit-scrollbar { display: none; }
+  .nav-btn { flex: 1 0 auto; padding: 7px 12px; }
+  #header-right { display: none; }
+  #layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; min-height: 0; }
+  #sidebar { max-height: 34vh; border-right: none; border-bottom: 1px solid var(--border); }
+  #main { min-height: 0; padding-bottom: env(safe-area-inset-bottom); }
+  .panel { padding: 20px 16px; }
+  #quiz-wrap, #patient-wrap { padding: 18px 14px; }
+  .quiz-card { padding: 18px 16px; }
+  .form-grid { grid-template-columns: 1fr; }
+  .quiz-hint { display: none; }
+}
 </style>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 </head>
 <body>
 <div id="app">
@@ -645,7 +685,7 @@ textarea.form-input { resize: vertical; min-height: 72px; }
       <div id="tab-quiz" class="panel">
         <div id="quiz-wrap">
           <div class="quiz-title">Pharmacology Quiz</div>
-          <div class="quiz-sub">Board-level questions on psychiatric medications with detailed explanations</div>
+          <div class="quiz-sub">Board-level questions with spaced repetition: missed and shaky questions come back until you know them. Choose an answer, then say how sure you are.</div>
           <div id="quiz-area"></div>
         </div>
       </div>
@@ -783,6 +823,7 @@ function showDrug(drug) {
 function switchTab(tab) {
   document.querySelectorAll('.nav-btn').forEach((b,i)=>b.classList.toggle('active',['ref','ai','patient','quiz'][i]===tab));
   document.getElementById('sidebar').style.display = tab==='ref'?'flex':'none';
+  document.getElementById('layout').classList.toggle('no-sidebar', tab!=='ref');
   document.querySelectorAll('.panel, .panel-full').forEach(p=>{ p.classList.remove('active'); p.style.display='none'; });
   const el = document.getElementById('tab-'+tab);
   if (tab==='ai') { el.style.display='flex'; el.classList.add('active'); }
@@ -952,78 +993,232 @@ const QUESTIONS = [
   {q:"A patient on long-term antipsychotic therapy develops involuntary orofacial movements that persist even after the antipsychotic is reduced. What is the most likely diagnosis and mechanism?",opts:["Akathisia — DA receptor supersensitivity","Tardive dyskinesia — D2 receptor upregulation from chronic blockade","Parkinsonism — nigrostriatal dopamine depletion","Acute dystonia — rapid D2 blockade"],ans:1,exp:"Tardive dyskinesia (TD) results from long-term D2 blockade causing compensatory upregulation and supersensitivity of striatal D2 receptors. Choreiform movements — classically orofacial — emerge and may persist or worsen even when antipsychotics are reduced. Risk factors: older age, female sex, longer duration, typical antipsychotics, higher dose."},
 ];
 
-let qList, qIdx, qScore, qHistory, qAnswered;
+// Spaced repetition: each question sits in a box; a confident right answer moves it up,
+// a miss sends it back to box 0 and brings it back later in the same session.
+const QSTORE = 'psychrx-quiz-v1';
+const BOX_DAYS = [0, 1, 3, 7, 16, 35, 90];
+const MASTERED_BOX = 4;
+const SESSION_SIZE = 10;
+const CONF = [
+  {id:'sure', label:'Sure', key:'s'},
+  {id:'think', label:'Think so', key:'t'},
+  {id:'guess', label:'Guessing', key:'g'}
+];
 
-function startQuiz() {
-  qList = [...QUESTIONS].sort(()=>Math.random()-0.5).slice(0,10);
-  qIdx=0; qScore=0; qHistory=[]; qAnswered=false;
+function qid(q) { let h = 5381; for (const c of q.q) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return 'q' + (h >>> 0).toString(36); }
+function loadQS() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(QSTORE)); } catch (e) {}
+  s = s && typeof s === 'object' ? s : {};
+  s.cards = s.cards || {};
+  s.calib = s.calib || {};
+  CONF.forEach(c => { s.calib[c.id] = s.calib[c.id] || {n:0, right:0}; });
+  s.sessions = s.sessions || [];
+  return s;
+}
+function saveQS() { try { localStorage.setItem(QSTORE, JSON.stringify(QS)); } catch (e) {} }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+let QS = loadQS();
+let qList, qIdx, qScore, qHistory, qAnswered, qChoice, qOrder, qRequeued;
+
+function deckStats() {
+  const now = Date.now();
+  let due = 0, fresh = 0, mastered = 0, learning = 0;
+  QUESTIONS.forEach(q => {
+    const c = QS.cards[qid(q)];
+    if (!c) { fresh++; return; }
+    if (c.due <= now) due++;
+    if (c.box >= MASTERED_BOX) mastered++; else learning++;
+  });
+  return {due, fresh, mastered, learning, total: QUESTIONS.length};
+}
+
+function startQuiz(onlyMissed) {
+  const now = Date.now();
+  const withCard = QUESTIONS.map(q => ({q, c: QS.cards[qid(q)]}));
+  let pick;
+  if (onlyMissed) {
+    pick = withCard.filter(x => x.c && x.c.lapsed).map(x => x.q);
+  } else {
+    const due = withCard.filter(x => x.c && x.c.due <= now).sort((a, b) => a.c.due - b.c.due).map(x => x.q);
+    const fresh = shuffle(withCard.filter(x => !x.c).map(x => x.q));
+    const rest = withCard.filter(x => x.c && x.c.due > now).sort((a, b) => a.c.due - b.c.due).map(x => x.q);
+    pick = [...due, ...fresh, ...rest].slice(0, SESSION_SIZE);
+  }
+  if (!pick.length) pick = QUESTIONS.slice(0, SESSION_SIZE);
+  qList = shuffle(pick);
+  qIdx = 0; qScore = 0; qHistory = []; qAnswered = false; qChoice = null; qRequeued = new Set();
   renderQ();
+}
+
+function deckLine() {
+  const d = deckStats();
+  return `${d.mastered} of ${d.total} mastered · ${d.due} due · ${d.fresh} new`;
 }
 
 function renderQ() {
   const area = document.getElementById('quiz-area');
-  if (qIdx>=qList.length) { showResults(); return; }
+  if (qIdx >= qList.length) { showResults(); return; }
   const q = qList[qIdx];
-  const pct = (qIdx/qList.length)*100;
+  const pct = (qIdx / qList.length) * 100;
+  qOrder = shuffle(q.opts.map((_, i) => i));
+  qChoice = null; qAnswered = false;
+  const card = QS.cards[qid(q)];
+  const badge = !card ? 'New' : card.lapsed ? 'Missed before' : card.box >= MASTERED_BOX ? 'Mastered' : 'Review';
   area.innerHTML = `
     <div class="quiz-card">
       <div class="quiz-topbar">
-        <span class="quiz-counter">Question ${qIdx+1} of ${qList.length}</span>
-        <span class="quiz-score">Score: ${qScore} / ${qIdx}</span>
+        <span class="quiz-counter">Question ${qIdx+1} of ${qList.length} · <span class="quiz-badge">${badge}</span></span>
+        <span class="quiz-score">Score: ${qScore} / ${qHistory.length}</span>
       </div>
       <div class="quiz-track"><div class="quiz-fill" style="width:${pct}%"></div></div>
       <div class="quiz-question">${q.q}</div>
-      <div class="quiz-options">
-        ${q.opts.map((o,i)=>`<button class="quiz-opt" id="qo${i}" onclick="answerQ(${i})">${o}</button>`).join('')}
+      <div class="quiz-options" role="group" aria-label="Answer options">
+        ${qOrder.map((orig, i) => `<button class="quiz-opt" id="qo${i}" onclick="pickQ(${i})"><span class="quiz-key">${'ABCD'[i] || i+1}</span>${q.opts[orig]}</button>`).join('')}
       </div>
-      <div class="quiz-explain" id="qexp"><strong>Explanation:</strong> ${q.exp}</div>
+      <div class="quiz-conf" id="qconf" hidden>
+        <div class="quiz-conf-label">How sure are you?</div>
+        <div class="quiz-conf-row">${CONF.map(c => `<button class="quiz-conf-btn" onclick="answerQ('${c.id}')">${c.label} <span class="quiz-key">${c.key.toUpperCase()}</span></button>`).join('')}</div>
+      </div>
+      <div class="quiz-explain" id="qexp"></div>
       <button class="quiz-next" id="qnext" onclick="nextQ()">${qIdx+1>=qList.length?'See Results →':'Next Question →'}</button>
-    </div>`;
+      <div class="quiz-hint">Keys: A–D or 1–4 to choose, then S / T / G for how sure you are, Enter for next.</div>
+    </div>
+    <div class="quiz-deck">${deckLine()}</div>`;
 }
 
-function answerQ(chosen) {
-  if(qAnswered) return;
+function pickQ(i) {
+  if (qAnswered) return;
+  qChoice = i;
+  document.querySelectorAll('.quiz-opt').forEach((b, j) => b.classList.toggle('picked', j === i));
+  const conf = document.getElementById('qconf');
+  conf.hidden = false;
+  conf.querySelector('button').focus({preventScroll: true});
+}
+
+function schedule(q, correct, conf) {
+  const id = qid(q), now = Date.now();
+  const c = QS.cards[id] || {box: 0, seen: 0, right: 0, wrong: 0};
+  c.seen++; c.last = now;
+  if (correct) {
+    c.right++;
+    // A lucky guess isn't learning yet: only a confident right answer moves the card up.
+    if (conf === 'sure') c.box = Math.min(c.box + 1, BOX_DAYS.length - 1);
+    else if (conf === 'think') c.box = Math.max(c.box, 1);
+    else c.box = Math.max(Math.min(c.box, 1), 0);
+    c.due = now + Math.max(BOX_DAYS[c.box], 0.5) * 86400000;
+  } else {
+    c.wrong++;
+    c.box = 0;
+    c.due = now + 10 * 60000;
+  }
+  c.lapsed = !correct;
+  QS.cards[id] = c;
+  QS.calib[conf].n++;
+  if (correct) QS.calib[conf].right++;
+  saveQS();
+}
+
+function answerQ(conf) {
+  if (qAnswered || qChoice === null) return;
   qAnswered = true;
   const q = qList[qIdx];
-  const correct = chosen===q.ans;
-  if(correct) qScore++;
-  qHistory.push({q:q.q,correct,chosen:q.opts[chosen],ans:q.opts[q.ans]});
-  q.opts.forEach((_,i)=>{
-    const b = document.getElementById('qo'+i);
+  const chosen = qOrder[qChoice];
+  const correct = chosen === q.ans;
+  if (correct) qScore++;
+  qHistory.push({q: q.q, correct, conf, chosen: q.opts[chosen], ans: q.opts[q.ans]});
+  schedule(q, correct, conf);
+  qOrder.forEach((orig, i) => {
+    const b = document.getElementById('qo' + i);
     b.disabled = true;
-    if(i===q.ans) b.classList.add('correct');
-    else if(i===chosen) b.classList.add('wrong');
+    b.classList.remove('picked');
+    if (orig === q.ans) b.classList.add('correct');
+    else if (i === qChoice) b.classList.add('wrong');
     else b.classList.add('dim');
   });
-  document.getElementById('qexp').style.display = 'block';
-  document.getElementById('qnext').style.display = 'inline-block';
+  document.getElementById('qconf').hidden = true;
+  let lead = '';
+  if (!correct && conf === 'sure') lead = '<div class="quiz-flag">You were sure, and it was wrong. These are the facts most worth fixing: read this once slowly. It will come back in this session and again later.</div>';
+  else if (!correct) lead = '<div class="quiz-flag soft">This one will come back later in this session, then again soon.</div>';
+  else if (conf === 'guess') lead = '<div class="quiz-flag soft">Right, but a guess: it stays in your review pile until you know it.</div>';
+  // A miss comes back once more before the session ends.
+  if (!correct && !qRequeued.has(q.q)) {
+    qRequeued.add(q.q);
+    const at = Math.min(qList.length, qIdx + 4);
+    qList.splice(at, 0, q);
+  }
+  const exp = document.getElementById('qexp');
+  exp.innerHTML = `${lead}<strong>Explanation:</strong> ${q.exp}`;
+  exp.style.display = 'block';
+  const next = document.getElementById('qnext');
+  next.textContent = qIdx + 1 >= qList.length ? 'See Results →' : 'Next Question →';
+  next.style.display = 'inline-block';
+  next.focus({preventScroll: true});
 }
 
-function nextQ() { qIdx++; qAnswered=false; renderQ(); }
+function nextQ() { qIdx++; qAnswered = false; renderQ(); document.getElementById('main').scrollTop = 0; }
+
+function calibLine() {
+  const parts = CONF.filter(c => QS.calib[c.id].n >= 3).map(c => {
+    const k = QS.calib[c.id];
+    return `“${c.label}”: right ${Math.round(100 * k.right / k.n)}% of ${k.n}`;
+  });
+  return parts.length ? parts.join(' · ') : 'Rate a few more answers to see how well your confidence matches your accuracy.';
+}
 
 function showResults() {
-  const pct = Math.round((qScore/qList.length)*100);
+  const n = qHistory.length;
+  const pct = n ? Math.round((qScore / n) * 100) : 0;
   const [emoji,msg] = pct>=90?['🎯','Outstanding — consultant-level performance.']:pct>=70?['📊','Strong — minor gaps to revisit.']:pct>=50?['📚','Developing — targeted review recommended.']:['🔄','Foundation building needed — use Reference and AI tabs.'];
+  QS.sessions.push({d: Date.now(), n, right: qScore});
+  QS.sessions = QS.sessions.slice(-100);
+  saveQS();
+  const sureMisses = qHistory.filter(h => !h.correct && h.conf === 'sure').length;
+  const missedNow = QUESTIONS.filter(q => (QS.cards[qid(q)] || {}).lapsed).length;
+  const d = deckStats();
+  const confLabel = id => (CONF.find(c => c.id === id) || {}).label || '';
   const items = qHistory.map(h=>`
     <div class="result-item ${h.correct?'r-ok':'r-fail'}">
       <span class="r-icon" style="color:${h.correct?'var(--green)':'var(--red)'}">${h.correct?'✓':'✗'}</span>
       <div>
         <div style="color:var(--text);margin-bottom:3px;font-size:0.79rem;line-height:1.4">${h.q}</div>
-        ${!h.correct?`<div style="color:var(--text3);font-size:0.76rem">Your answer: <span style="color:var(--red)">${h.chosen}</span> · Correct: <span style="color:var(--green)">${h.ans}</span></div>`:''}
+        <div style="color:var(--text3);font-size:0.76rem">${!h.correct?`Your answer: <span style="color:var(--red)">${h.chosen}</span> · Correct: <span style="color:var(--green)">${h.ans}</span> · `:''}You said: ${confLabel(h.conf)}</div>
       </div>
     </div>`).join('');
+  const nextDue = Object.values(QS.cards).map(c => c.due).filter(t => t > Date.now()).sort((a, b) => a - b)[0];
+  const nextLine = d.due ? `${d.due} question${d.due>1?'s are':' is'} due now.` : nextDue ? `Next review due ${new Date(nextDue).toLocaleString(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit'})}.` : '';
   document.getElementById('quiz-area').innerHTML = `
     <div class="quiz-card">
       <div class="results-header">
         <div style="font-size:2rem;margin-bottom:8px">${emoji}</div>
-        <div style="font-family:var(--serif);font-size:1.4rem;margin-bottom:6px">Quiz Complete</div>
-        <div class="results-score">${qScore}<span style="font-size:1.5rem;color:var(--text3)"> / ${qList.length}</span></div>
+        <div style="font-family:var(--serif);font-size:1.4rem;margin-bottom:6px">Session Complete</div>
+        <div class="results-score">${qScore}<span style="font-size:1.5rem;color:var(--text3)"> / ${n}</span></div>
         <div class="results-sub">${pct}% · ${msg}</div>
       </div>
+      <div class="quiz-summary">
+        <div><b>${d.mastered}</b> of ${d.total} mastered · <b>${d.learning}</b> learning · <b>${d.fresh}</b> new. ${nextLine}</div>
+        ${sureMisses ? `<div style="color:var(--amber)">${sureMisses} confident miss${sureMisses>1?'es':''} this session: the most valuable ones to re-read.</div>` : ''}
+        <div style="color:var(--text3)">Confidence check: ${calibLine()}</div>
+      </div>
       <div style="margin-bottom:16px">${items}</div>
-      <button class="retry-btn" onclick="startQuiz()">Retake Quiz</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="retry-btn" onclick="startQuiz()">Next session</button>
+        ${missedNow ? `<button class="retry-btn" onclick="startQuiz(true)">Drill my ${missedNow} missed question${missedNow>1?'s':''}</button>` : ''}
+      </div>
     </div>`;
 }
+
+document.addEventListener('keydown', e => {
+  if (document.getElementById('tab-quiz').style.display === 'none') return;
+  if (e.target.matches('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  const opt = 'abcd'.indexOf(k) >= 0 ? 'abcd'.indexOf(k) : '1234'.indexOf(k);
+  if (!qAnswered && opt >= 0 && document.getElementById('qo' + opt)) { e.preventDefault(); pickQ(opt); return; }
+  const conf = CONF.find(c => c.key === k);
+  if (!qAnswered && conf && qChoice !== null) { e.preventDefault(); answerQ(conf.id); return; }
+  if (qAnswered && k === 'enter' && document.activeElement && document.activeElement.id !== 'qnext') { e.preventDefault(); nextQ(); }
+});
 
 // CSS for spin
 const style = document.createElement('style');
@@ -1037,5 +1232,6 @@ document.getElementById('tab-patient').style.display = 'none';
 document.getElementById('tab-quiz').style.display = 'none';
 document.getElementById('tab-ai').style.display = 'none';
 </script>
+<script src="../assets/shell.js"></script>
 </body>
 </html>

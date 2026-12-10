@@ -13,6 +13,13 @@ All of Dodo's study apps, built with Claude, in one private repo. Each app is a 
 
 Progress is saved in the browser you use. The AI features (the drug reference's assistant, the LU M1 coach) only work in the Claude versions.
 
+## Offline, install and backups
+
+- **Works offline:** on the published site, press **Save all apps for offline** on the home page. Every app then opens without internet, and updates itself whenever you are online (`sw.js`).
+- **Install:** on Android or desktop Chrome use **Install as an app**; on iPhone tap Share → Add to Home Screen (`manifest.webmanifest`).
+- **Back up your progress:** progress lives only in the browser. **Download backup** on the home page saves every app's progress to one file, and **Restore from backup** puts it back on any device.
+- **Streak and study time:** `assets/shell.js`, loaded by every app, records time spent studying (only while the page is visible) for the home page's streak and "last studied". It never reads or changes an app's own progress.
+
 ## How to open them
 
 1. On this repo's page, tap **Code → Download ZIP** and unzip it.
